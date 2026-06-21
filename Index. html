@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Picture and Location Capture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+        #capture {
+            margin-bottom: 20px;
+        }
+        video, img {
+            width: 100%;
+            max-width: 400px;
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Capture Picture and Location</h1>
+<div id="capture">
+    <video id="video" playsinline autoplay></video>
+    <button id="snap">Snap Photo</button>
+</div>
+<img id="output" src="" alt="Captured Image">
+
+<script>
+document.getElementById("snap").addEventListener("click", function() {
+    const video = document.getElementById('video');
+    const output = document.getElementById('output');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    output.src = canvas.toDataURL('image/jpeg');
+
+    // Send the image data to your server
+    fetch('https://your-server-endpoint.com/upload', {
+        method: 'POST',
+        body: JSON.stringify({ image: output.src }),
+        headers: { 'Content-Type': 'application/json' }
+    }).then(response => response.json())
+      .then(data => console.log('Success:', data))
+      .catch((error) => console.error('Error:', error));
+});
+
+navigator.mediaDevices.getUserMedia({ video: true })
+    .then(function(stream) {
+        const video = document.getElementById('video');
+        video.srcObject = stream;
+        video.play();
+    })
+    .catch(function(err) {
+        console.log("Something went wrong!");
+    });
+
+// Get the user's location
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function(position) {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+
+        // Send the location data to your server
+        fetch('https://your-server-endpoint.com/location', {
+            method: 'POST',
+            body: JSON.stringify({ latitude, longitude }),
+            headers: { 'Content-Type': 'application/json' }
+        }).then(response => response.json())
+          .then(data => console.log('Success:', data))
+          .catch((error) => console.error('Error:', error));
+    });
+} else {
+    console.log("Geolocation is not supported by this browser.");
+}
+</script>
+
+</body>
+</html>
